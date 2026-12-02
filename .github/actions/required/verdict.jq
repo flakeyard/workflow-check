@@ -1,6 +1,7 @@
 # The verdict over the needs of the call, the needs of the job required and the
 # jobs of the run attempt: one entry {name, result, ok} per job of the needs,
-# and one per job of the attempt that fails the verdict.
+# and one per job of the attempt that fails the verdict (with incomplete: true
+# when its status is not yet completed).
 # Arguments: $caller and $check, needs as JSON; $caller_may_skip, an array of
 # job ids, which are also the names of those jobs in the attempt;
 # $check_may_skip, an object of job ids and whether they may be skipped; $jobs,
@@ -57,7 +58,7 @@ def own_entry:
 def attempt_entry:
   if .status != "completed" then
     {name: "run.\(.name)", result: "\(.status), not in needs of the check job",
-     ok: false}
+     ok: false, incomplete: true}
   else
     {name: "run.\(.name)", result: completed_result, ok: finished_well}
   end;
