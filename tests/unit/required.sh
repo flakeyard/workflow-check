@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # Tests of required.
 # shellcheck disable=SC2016 # Code spans of the summary, not expansions.
+# shellcheck disable=SC2154 # work, TESTING_BIN and sysbin come from case.sh and tests/lib/action.sh.
 
 step=required
 attempt_path="repos/o/r/actions/runs/7/attempts/2/jobs?per_page=100"
@@ -33,6 +34,36 @@ required_setup() {
   fixture "${attempt_path}" "${ATTEMPT_DONE}"
 }
 
+# stale_attempt_fixture BODY...: answer the first request of attempt_path with
+# the first BODY and advance to each next BODY after each sleep of the step.
+# Uses a sleep wrapper ahead of TESTING_BIN in a per-test copy of the library
+# so run_step still runs the step through run-step.sh.
+stale_attempt_fixture() {
+  local target i=0 body
+  target=$(fixture_file "${attempt_path}")
+  mkdir -p "${work}/bin" "${work}/responses"
+  for body; do
+    i=$((i + 1))
+    printf '%s\n' "${body}" >"${work}/responses/${i}"
+  done
+  cat -- "${work}/responses/1" >"${target}"
+  printf '1\n' >"${work}/responses/index"
+  cat >"${work}/bin/sleep" <<EOF
+#!${BASH}
+set -euo pipefail
+"${TESTING_BIN}/sleep" "\$@"
+i=\$(<"${work}/responses/index")
+i=\$((i + 1))
+printf '%s\n' "\${i}" >"${work}/responses/index"
+if [[ -f "${work}/responses/\${i}" ]]; then
+  cat -- "${work}/responses/\${i}" >"${target}"
+fi
+EOF
+  chmod +x "${work}/bin/sleep"
+  copy_library "${work}/shell-lib" "${work}/bin:${TESTING_BIN}:${sysbin}"
+  apply SHELL_LIB="${work}/shell-lib"
+}
+
 required_setup
 run_step "required: every job succeeded" ok "${ACTIONS}/${step}" "${step}"
 expect summary '| `caller.install` | `success` |'
@@ -57,6 +88,7 @@ required_setup
 apply CALLER='{"install":{"result":"failure","outputs":{}}}'
 run_step "required: a failed caller job fails" fail "${ACTIONS}/${step}" "${step}"
 expect message "jobs that did not succeed: caller.install: failure"
+expect sleeps ""
 finish
 
 required_setup
@@ -105,6 +137,43 @@ fixture "${attempt_path}" '{"jobs":[
   {"name":"check / required","status":"in_progress","conclusion":null}]}'
 run_step "required: a job still running is not in needs" fail "${ACTIONS}/${step}" "${step}"
 expect message "run.lint: in_progress, not in needs of the check job"
+expect sleeps "5 10"
+finish
+
+required_setup
+stale_attempt_fixture \
+  '{"jobs":[
+    {"name":"install","status":"queued","conclusion":null},
+    '"${OWN_JOB}"']}' \
+  "${ATTEMPT_DONE}"
+run_step "required: a stale queued job that completes on retry passes" ok "${ACTIONS}/${step}" "${step}"
+expect sleeps 5
+expect summary '| `caller.install` | `success` |'
+expect no-message "not in needs"
+finish
+
+required_setup
+stale_attempt_fixture \
+  '{"jobs":[
+    {"name":"install","status":"queued","conclusion":null},
+    '"${OWN_JOB}"']}' \
+  '{"jobs":[
+    {"name":"install","status":"in_progress","conclusion":null},
+    '"${OWN_JOB}"']}' \
+  "${ATTEMPT_DONE}"
+run_step "required: a stale job that completes on the third attempt passes" ok "${ACTIONS}/${step}" "${step}"
+expect sleeps "5 10"
+expect summary '| `caller.install` | `success` |'
+finish
+
+required_setup
+fixture "${attempt_path}" '{"jobs":[
+  {"name":"install","status":"completed","conclusion":"success"},
+  {"name":"lint","status":"queued","conclusion":null},
+  '"${OWN_JOB}"']}'
+run_step "required: a job stuck queued across all retries fails" fail "${ACTIONS}/${step}" "${step}"
+expect message "run.lint: queued, not in needs of the check job"
+expect sleeps "5 10"
 finish
 
 required_setup
@@ -114,6 +183,7 @@ fixture "${attempt_path}" '{"jobs":[
   '"${OWN_JOB}"']}'
 run_step "required: a failed job outside needs fails" fail "${ACTIONS}/${step}" "${step}"
 expect message "run.lint: timed_out"
+expect sleeps ""
 finish
 
 # A job that its if: skipped, forgotten in needs.

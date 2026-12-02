@@ -30,6 +30,13 @@ readonly NEEDS='type == "object" and all(.[]; type == "object" and (.result | ty
 readonly ID_LIST='type == "array" and all(.[]; type == "string")'
 readonly SKIP_MAP='type == "object" and all(.[]; type == "boolean")'
 
+# Attempts to read the jobs of the attempt when a job outside this workflow is
+# not yet completed, as the jobs REST API can lag behind needs for a few
+# seconds, and the delay before the second attempt, doubled before each next
+# one.
+readonly STALE_ATTEMPTS=3
+readonly STALE_RETRY_DELAY=5
+
 check_inputs() {
   jq -e "${NEEDS}" <<<"${CALLER}" >/dev/null 2>&1 \
     || fail "the input needs is missing or malformed; ${NEEDS_HINT}"
@@ -53,6 +60,12 @@ verdict() {
     -f "${0%/*}/../../verdict.jq"
 }
 
+# has_incomplete ENTRIES: true when ENTRIES names a job of the attempt outside
+# this workflow whose status is not yet completed.
+has_incomplete() {
+  jq -e 'any(.[]; .incomplete == true)' <<<"$1" >/dev/null
+}
+
 # summary_table ENTRIES: write the entries to the job summary.
 summary_table() {
   local entries=$1 rows name result
@@ -72,10 +85,18 @@ check_inputs
 own=$(job_name "${CHECK_RUN_ID}") || fail "cannot read the name of job ${CHECK_RUN_ID}"
 prefix=$(caller_prefix "${own}")
 [[ -n ${prefix} ]] || fail "job ${own} does not run in a called workflow"
-# shellcheck disable=SC2310 # attempt_jobs returns 1 on every failure itself.
-jobs=$(attempt_jobs "${RUN_ID}" "${RUN_ATTEMPT}") \
-  || fail "cannot read the jobs of attempt ${RUN_ATTEMPT} of run ${RUN_ID}"
-entries=$(verdict "${own}" "${prefix}" "${jobs}")
+attempt=1
+delay=${STALE_RETRY_DELAY}
+while :; do
+  # shellcheck disable=SC2310 # attempt_jobs returns 1 on every failure itself.
+  jobs=$(attempt_jobs "${RUN_ID}" "${RUN_ATTEMPT}") \
+    || fail "cannot read the jobs of attempt ${RUN_ATTEMPT} of run ${RUN_ID}"
+  entries=$(verdict "${own}" "${prefix}" "${jobs}")
+  # shellcheck disable=SC2310 # has_incomplete is the loop condition.
+  if ((attempt >= STALE_ATTEMPTS)) || ! has_incomplete "${entries}"; then break; fi
+  sleep "${delay}"
+  attempt=$((attempt + 1)) delay=$((delay * 2))
+done
 summary_table "${entries}"
 failures=$(jq -r '[.[] | select(.ok | not) | "\(.name): \(.result)"] | join(", ")' <<<"${entries}")
 [[ -z ${failures} ]] || fail "jobs that did not succeed: ${failures}"
