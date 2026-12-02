@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/flakeyard/workflow-check/compare/v0.7.0...v0.7.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* retry stale non-completed jobs in required verdict ([#165](https://github.com/flakeyard/workflow-check/issues/165)) ([5aeba84](https://github.com/flakeyard/workflow-check/commit/5aeba84d4546409108b9887825e3f169e1d4a76e))
+
 ## [0.7.0](https://github.com/flakeyard/workflow-check/compare/v0.6.2...v0.7.0) (2026-11-22)
 
 
