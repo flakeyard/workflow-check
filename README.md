@@ -393,13 +393,16 @@ whitespace with editorconfig-checker (`checks.text`),
 [atom-data-formats][atom-data-formats] lints the YAML, JSON and TOML files with
 yamllint, biome and taplo and the metadata of the actions and of Renovate with
 check-jsonschema (`checks.data-formats`), nixfmt, shfmt, prettier and taplo
-check the formatting through treefmt (`checks.treefmt`), and
+check the formatting through treefmt (`checks.treefmt`),
 [atom-workflows][atom-workflows] lints the workflows and actions with actionlint
-and zizmor (`checks.workflows`). The weekly run of `check-self.yaml` also checks
-every link of the Markdown files and runs the audits of zizmor that need the
-network, with the apps `markdown-links` and `workflows-online`. Before a pull
-request, run `nix flake check` and `reuse lint`. The repository releases itself
-with [workflow-release](https://github.com/flakeyard/workflow-release) through
+and zizmor (`checks.workflows`), and [atom-workspace][atom-workspace] checks
+that no forbidden tool configuration files are committed
+(`checks.workspace-tool-configs`, [FY-0044][fy-0044]). The weekly run of
+`check-self.yaml` also checks every link of the Markdown files and runs the
+audits of zizmor that need the network, with the apps `markdown-links` and
+`workflows-online`. Before a pull request, run `nix flake check` and
+`reuse lint`. The repository releases itself with
+[workflow-release](https://github.com/flakeyard/workflow-release) through
 [`release.yaml`](.github/workflows/release.yaml), whose release pull requests
 are checked by a dispatched run of `check-self.yaml`. The end of life of the
 nixpkgs branch is checked by the weekly run of `check-self.yaml`, as in every
@@ -445,5 +448,7 @@ not released yet. Until they are:
   https://github.com/flakeyard/decisions/blob/main/docs/adr/records/0012-develop-in-container.md
 [fy-0042]:
   https://github.com/flakeyard/decisions/blob/main/docs/adr/records/0042-set-up-the-dev-container-with-one-command-and-keep-worktrees-inside-it.md
+[fy-0044]:
+  https://github.com/flakeyard/decisions/blob/main/docs/adr/records/0044-forbid-tool-configs-in-atom-workspace.md
 [fy-0041]:
   https://github.com/flakeyard/decisions/blob/main/docs/adr/records/0041-merge-through-the-merge-queue.md
