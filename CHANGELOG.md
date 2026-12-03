@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.0](https://github.com/flakeyard/workflow-check/compare/v0.7.1...v0.8.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove forbid-tool-configs input per FY-0044 ([#180](https://github.com/flakeyard/workflow-check/issues/180))
+
+### Features
+
+* remove forbid-tool-configs input per FY-0044 ([#180](https://github.com/flakeyard/workflow-check/issues/180)) ([10bfc05](https://github.com/flakeyard/workflow-check/commit/10bfc058fb68f0abd0c94d99b8a4078010d58e4a))
+
+
+### Bug Fixes
+
+* **deps:** update flakeyard/action-flake-lock action to v0.4.2 ([#176](https://github.com/flakeyard/workflow-check/issues/176)) ([9e7dd47](https://github.com/flakeyard/workflow-check/commit/9e7dd4713f8a47dcc944613da230e1940e108519))
+
 ## [0.7.1](https://github.com/flakeyard/workflow-check/compare/v0.7.0...v0.7.1) (2026-12-02)
 
 
