@@ -127,13 +127,6 @@ on:
           off; it then succeeds with a notice.
         type: boolean
         default: true
-      forbid-tool-configs:
-        description: >-
-          Fail when the repository has a configuration file of an atom tool at
-          its standard root path, such as .github/zizmor.yml. false, the
-          default, switches the check off; it then succeeds with a notice.
-        type: boolean
-        default: false
 
 permissions: {}
 
@@ -211,11 +204,6 @@ jobs:
           shell-lib: ${{ steps.lib.outputs.path }}
           flake: ${{ inputs.flake }}
           apps: ${{ inputs.apps }}
-      - if: ${{ !cancelled() }}
-        uses: $/.github/actions/tool-configs
-        with:
-          shell-lib: ${{ steps.lib.outputs.path }}
-          enabled: ${{ inputs.forbid-tool-configs }}
 
   flake:
     # A name without expressions: GitHub appends the matrix values to it, and
