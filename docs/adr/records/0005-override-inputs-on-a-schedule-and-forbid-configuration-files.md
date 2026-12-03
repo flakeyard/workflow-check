@@ -127,6 +127,17 @@ This record amends ADR-0001; its other decisions and constraints stand. Its
 constraint that every check is switchable by its own boolean input, `true` by
 default, holds for `forbid-tool-configs` with the default `false`.
 
+### Amended for FY-0044
+
+[FY-0044][fy-0044] removes `forbid-tool-configs` and
+`.github/actions/tool-configs/` (including `paths.txt`) from `workflow-check`
+before `v1.0.0`, moving the check to `atom-workspace`
+(`workspace.forbidToolConfigs` and `checks.workspace-tool-configs`) using the
+paths each domain atom exports through `lib-atom`. `override-inputs` stays in
+force. In [ADR-0001][adr-0001], "Public API" no longer lists
+`forbid-tool-configs`, and the rule that every switched check defaults to `true`
+holds again without exception.
+
 ## Constraints
 
 - `override-inputs` MUST be validated before any Nix command runs: a JSON object
@@ -148,6 +159,11 @@ default, holds for `forbid-tool-configs` with the default `false`.
 - A failure of `forbid-tool-configs` MUST name each file found and the
   inline-comment alternative. `forbid-tool-configs: false` MUST succeed with a
   notice.
+
+[FY-0044][fy-0044] amends these constraints: the three constraints on
+`forbid-tool-configs` above are retired with the removal of the input and
+`.github/actions/tool-configs/`; the five constraints on `override-inputs` stay
+in force.
 
 ## Consequences
 
@@ -194,3 +210,5 @@ default, holds for `forbid-tool-configs` with the default `false`.
   https://github.com/flakeyard/decisions/blob/main/docs/adr/records/0037-atoms-ship-default-configs-that-projects-replace.md
 [fy-0038]:
   https://github.com/flakeyard/decisions/blob/main/docs/adr/records/0038-roll-out-the-atoms.md
+[fy-0044]:
+  https://github.com/flakeyard/decisions/blob/main/docs/adr/records/0044-forbid-tool-configs-in-atom-workspace.md
